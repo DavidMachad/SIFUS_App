@@ -10,6 +10,7 @@ const baseEnv = {
   IDENTITY_DATABASE_URL: 'postgresql://u:p@localhost:5432/sifus_identity',
   DEV_KEK_HEX: KEY_A,
   BLIND_INDEX_KEY_HEX: KEY_B,
+  SESSION_KEY_HEX: 'c'.repeat(64),
 };
 
 describe('readConfig', () => {

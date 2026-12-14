@@ -1,6 +1,8 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import type { Container } from './container';
+import { adminRoutes } from './routes/admin.routes';
+import { onboardingRoutes } from './routes/onboarding.routes';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -53,6 +55,9 @@ export async function buildApp(services: Container, opts: AppOptions): Promise<F
     const ok = health === 'ok' && identity === 'ok';
     return reply.code(ok ? 200 : 503).send({ status: ok ? 'ok' : 'degraded', databases: { sifus: health, sifus_identity: identity } });
   });
+
+  await app.register(onboardingRoutes);
+  await app.register(adminRoutes);
 
   return app;
 }

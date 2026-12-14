@@ -17,6 +17,8 @@ export interface ApiConfig {
   devKek: Buffer;
   /** Llave HMAC (256 bits) del índice ciego de la bóveda de identidad. */
   blindIndexKey: Buffer;
+  /** Llave HMAC (256 bits) que firma los tokens de sesión de desarrollo. */
+  sessionKey: Buffer;
 }
 
 const ENV_FILE = join(dirname(fileURLToPath(import.meta.url)), '../.env');
@@ -44,7 +46,10 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   if (!Number.isInteger(port) || port <= 0 || port > 65535) throw new Error(`API_PORT inválido: ${env.API_PORT}`);
   const devKek = key256(env, 'DEV_KEK_HEX');
   const blindIndexKey = key256(env, 'BLIND_INDEX_KEY_HEX');
-  if (devKek.equals(blindIndexKey)) throw new Error('DEV_KEK_HEX y BLIND_INDEX_KEY_HEX deben ser llaves distintas');
+  const sessionKey = key256(env, 'SESSION_KEY_HEX');
+  if (devKek.equals(blindIndexKey) || devKek.equals(sessionKey) || blindIndexKey.equals(sessionKey)) {
+    throw new Error('DEV_KEK_HEX, BLIND_INDEX_KEY_HEX y SESSION_KEY_HEX deben ser llaves distintas');
+  }
   return {
     host: env.API_HOST ?? '0.0.0.0',
     port,
@@ -53,5 +58,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     identityDatabaseUrl: required(env, 'IDENTITY_DATABASE_URL'),
     devKek,
     blindIndexKey,
+    sessionKey,
   };
 }

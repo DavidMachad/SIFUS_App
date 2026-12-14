@@ -444,6 +444,8 @@ model User {
   indexSnapshots  WellbeingIndexSnapshot[]
   redFlagEvents   RedFlagEvent[]
   exports         ClinicalExport[]
+  roleChanges     RoleChangeLog[]               @relation("RoleChangeSubject")
+  roleChangesMade RoleChangeLog[]               @relation("RoleChangeActor")
 
   @@map("users")
 }
@@ -1012,16 +1014,16 @@ model Guild {
 }
 
 model GuildMembership {
-  id       String    @id @default(uuid())
-  guildId  String
-  userId   String
-  role     GuildRole @default(MEMBER)
+  id            String    @id @default(uuid())
+  guildId       String
+  userId        String
+  role          GuildRole @default(MEMBER)
   /// Recomendación de @sifus/core/guilds (perfil MSPSS + razón), para evaluar
   /// después si el emparejamiento sostuvo el apoyo social percibido.
   matchSnapshot Json?
-  alias    String? // nombre visible cuando el gremio es anónimo
-  joinedAt DateTime  @default(now())
-  leftAt   DateTime?
+  alias         String? // nombre visible cuando el gremio es anónimo
+  joinedAt      DateTime  @default(now())
+  leftAt        DateTime?
 
   guild         Guild                    @relation(fields: [guildId], references: [id], onDelete: Cascade)
   user          User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1204,4 +1206,20 @@ model ClinicalExport {
 
   @@index([userId, createdAt])
   @@map("clinical_exports")
+}
+
+/// Auditoría de cambios de rol hechos desde el panel de administración.
+model RoleChangeLog {
+  id        String   @id @default(uuid())
+  userId    String
+  fromRole  UserRole
+  toRole    UserRole
+  changedBy String
+  changedAt DateTime @default(now())
+
+  user  User @relation("RoleChangeSubject", fields: [userId], references: [id], onDelete: Cascade)
+  actor User @relation("RoleChangeActor", fields: [changedBy], references: [id])
+
+  @@index([userId, changedAt])
+  @@map("role_change_logs")
 }
