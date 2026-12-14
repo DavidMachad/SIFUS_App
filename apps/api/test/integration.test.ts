@@ -1,6 +1,7 @@
 /**
  * Prueba de integración contra PostgreSQL real (dos bases: salud e identidad).
- * Se omite si no hay DATABASE_URL e IDENTITY_DATABASE_URL.
+ * Se omite si no hay TEST_DATABASE_URL y TEST_IDENTITY_DATABASE_URL (bases *_test).
+ * Escribe datos y no los borra: NUNCA la apuntes a sifus / sifus_identity.
  */
 import { randomBytes } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
@@ -16,11 +17,23 @@ import { WellbeingService } from '../src/modules/wellbeing/wellbeing.service';
 import { FieldCipher, LocalDevKekProvider } from '../src/security/fieldEncryption';
 import { addDays, isoDay } from '../src/shared/dates';
 
-const enabled = Boolean(process.env.DATABASE_URL && process.env.IDENTITY_DATABASE_URL);
+// Usa variables PROPIAS, no DATABASE_URL: importar Prisma carga los .env de
+// packages/db y packages/identity-vault, y la prueba terminaría escribiendo en
+// las bases reales. Además exige que ambas bases se llamen *_test.
+const TEST_DB = process.env.TEST_DATABASE_URL;
+const TEST_IDENTITY_DB = process.env.TEST_IDENTITY_DATABASE_URL;
+const isTestDb = (url?: string) => Boolean(url && /\/[^/?]*_test(\?|$)/.test(url));
+if ((TEST_DB || TEST_IDENTITY_DB) && !(isTestDb(TEST_DB) && isTestDb(TEST_IDENTITY_DB))) {
+  throw new Error('TEST_DATABASE_URL y TEST_IDENTITY_DATABASE_URL deben apuntar a bases cuyo nombre termine en _test');
+}
+const enabled = isTestDb(TEST_DB) && isTestDb(TEST_IDENTITY_DB);
 
 describe.skipIf(!enabled)('Flujo completo SIFUS (integración)', () => {
-  const db = new PrismaClient();
-  const vaultDb = new IdentityClient();
+  // El cuerpo del describe corre aunque se omita; Prisma no conecta hasta usarse,
+  // así que la URL de relleno nunca se contacta.
+  const unused = 'postgresql://omitida@localhost:5432/omitida_test';
+  const db = new PrismaClient({ datasources: { db: { url: TEST_DB ?? unused } } });
+  const vaultDb = new IdentityClient({ datasources: { db: { url: TEST_IDENTITY_DB ?? unused } } });
   const cipher = new FieldCipher(new LocalDevKekProvider(new Map([[1, randomBytes(32)]]), 1));
   const vault = new IdentityVaultService(vaultDb, cipher, randomBytes(32));
   const notified: string[] = [];
