@@ -5,11 +5,15 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts"
   },
   "dependencies": {
+    "@fastify/cors": "^11.4.3",
     "@prisma/client": "6.19.3",
     "@sifus/core": "*",
+    "fastify": "^5.12.9",
     "pdfkit": "^0.20.2"
   },
   "devDependencies": {
