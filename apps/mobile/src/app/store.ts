@@ -18,9 +18,18 @@ export interface DailyCheckIn extends DailyPulse {
   perceivedStress: number;
 }
 
+/** Sesión con el servidor (solo si la app corre con EXPO_PUBLIC_API_URL). */
+export interface ServerSession {
+  userId: string;
+  researchCode: string;
+  token: string;
+}
+
 export interface AppState {
   version: 1;
   player: OnboardingPayload | null;
+  /** null en modo demo local o si el personaje se creó sin servidor. */
+  session?: ServerSession | null;
   checkIns: DailyCheckIn[];
   practices: PracticeRecord[];
   /** Estaciones en las que la persona declaró «ya puedo enseñarla». */
@@ -44,7 +53,7 @@ export const initialState: AppState = {
 };
 
 export type Action =
-  | { type: 'createPlayer'; player: OnboardingPayload }
+  | { type: 'createPlayer'; player: OnboardingPayload; session?: ServerSession | null }
   | { type: 'checkIn'; entry: DailyCheckIn }
   | { type: 'recordPractice'; record: PracticeRecord }
   | { type: 'declareTeach'; stationId: number }
@@ -57,7 +66,7 @@ export type Action =
 export function reducer(s: AppState, a: Action): AppState {
   switch (a.type) {
     case 'createPlayer':
-      return { ...s, player: a.player, isDemo: false };
+      return { ...s, player: a.player, session: a.session ?? null, isDemo: false };
     case 'checkIn':
       // Un registro por día: el nuevo reemplaza al del mismo día.
       return { ...s, checkIns: [...s.checkIns.filter((c) => c.date !== a.entry.date), a.entry] };

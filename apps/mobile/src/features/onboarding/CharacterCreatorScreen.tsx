@@ -1,4 +1,5 @@
 import React, { useReducer, useState } from 'react';
+import { FieldMessage } from './components/FieldMessage';
 import { StepShell } from './components/StepShell';
 import { draftReducer, initialDraft, type CharacterDraft } from './state/characterDraft';
 import { toOnboardingPayload, type OnboardingPayload } from './state/payload';
@@ -46,6 +47,7 @@ export function CharacterCreatorScreen({ onComplete }: Props) {
   const [index, setIndex] = useState(0);
   const [attempted, setAttempted] = useState<Set<StepId>>(new Set());
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | undefined>();
 
   const step = STEPS[index]!;
   const full = validateStep(step.id, draft);
@@ -60,8 +62,11 @@ export function CharacterCreatorScreen({ onComplete }: Props) {
     }
     if (!isLast) return setIndex((i) => i + 1);
     setSubmitting(true);
+    setSubmitError(undefined);
     try {
       await onComplete(toOnboardingPayload(draft));
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'No pudimos guardar tu personaje. Intenta de nuevo.');
     } finally {
       setSubmitting(false);
     }
@@ -89,6 +94,7 @@ export function CharacterCreatorScreen({ onComplete }: Props) {
       nextDisabled={submitting}
     >
       <Component draft={draft} dispatch={dispatch} validation={shown} />
+      {isLast && <FieldMessage error={submitError} />}
     </StepShell>
   );
 }

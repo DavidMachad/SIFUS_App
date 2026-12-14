@@ -17,7 +17,8 @@ import { assertClinicalLanguage, trendLabel, type ClinicalReport, type ReportRow
  */
 export interface PdfIdentity {
   /** Solo si la persona autorizó la exportación identificada (re-identificación auditada). */
-  fullName: string;
+  /** Ausente si la persona se registró como jugador anónimo. */
+  fullName?: string;
   document?: string;
 }
 
@@ -56,7 +57,7 @@ export async function renderClinicalReportPdf(report: ClinicalReport, identity?:
   doc.font(REG).fontSize(9).fillColor('#444');
   text('Semillero de Investigación en Funcionalidad, Movimiento y Salud (SIFUS) — Universidad de Antioquia');
   doc.moveDown(0.6).fillColor('#000').fontSize(10);
-  text(identity ? `Paciente: ${identity.fullName}${identity.document ? ` · Documento: ${identity.document}` : ''}` : `Código seudónimo: ${report.subjectLabel}`);
+  text(identity ? `Paciente: ${identity.fullName ?? 'nombre no registrado (jugador anónimo)'}${identity.document ? ` · Documento: ${identity.document}` : ''}` : `Código seudónimo: ${report.subjectLabel}`);
   const sexEs = { FEMALE: 'Femenino', MALE: 'Masculino', INTERSEX: 'Intersexual', UNDISCLOSED: 'No informado' }[report.sex];
   text(`Sexo registrado: ${sexEs} · Edad aproximada: ${report.ageYears} años`);
   text(`Periodo: ${report.period.from} a ${report.period.to} · Generado: ${report.generatedAt}`);

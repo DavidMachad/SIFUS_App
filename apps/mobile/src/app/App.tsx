@@ -14,7 +14,7 @@ import { HelpButton } from '../features/safety/HelpButton';
 import { Button, Card, kit, Meter } from '../ui/kit';
 import { demoState } from './demoData';
 import { homeModel } from './selectors';
-import { initialState, loadState, reducer, saveState, todayIso } from './store';
+import { initialState, loadState, reducer, saveState, todayIso, type ServerSession } from './store';
 
 /**
  * Sin EXPO_PUBLIC_API_URL la app corre en MODO DEMO LOCAL: no envía datos a
@@ -22,14 +22,23 @@ import { initialState, loadState, reducer, saveState, todayIso } from './store';
  */
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
-async function submitOnboarding(payload: OnboardingPayload): Promise<void> {
-  if (!API_URL) return;
-  const res = await fetch(`${API_URL}/onboarding`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) throw new Error(`No pudimos guardar tu personaje (${res.status}). Intenta de nuevo.`);
+async function submitOnboarding(payload: OnboardingPayload): Promise<ServerSession | null> {
+  if (!API_URL) return null;
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/onboarding`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error('No pudimos conectarnos con el servidor. Revisa tu conexión e intenta de nuevo.');
+  }
+  const body = (await res.json().catch(() => ({}))) as { userId?: string; researchCode?: string; sessionToken?: string; error?: string };
+  if (!res.ok || !body.userId || !body.researchCode || !body.sessionToken) {
+    throw new Error(body.error ?? `No pudimos guardar tu personaje (${res.status}). Intenta de nuevo.`);
+  }
+  return { userId: body.userId, researchCode: body.researchCode, token: body.sessionToken };
 }
 
 type Tab = 'HOME' | 'JOURNEY' | 'AVATAR';
@@ -64,8 +73,8 @@ export default function App() {
     content = (
       <CharacterCreatorScreen
         onComplete={async (p) => {
-          await submitOnboarding(p);
-          dispatch({ type: 'createPlayer', player: p });
+          const session = await submitOnboarding(p);
+          dispatch({ type: 'createPlayer', player: p, session });
           goTab('HOME');
         }}
       />

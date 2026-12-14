@@ -45,14 +45,20 @@ model Identity {
   subjectId          String   @id @default(uuid())
   /// HMAC-SHA256(correo normalizado) con llave de la bóveda: permite buscar
   /// sin almacenar el correo en claro.
-  emailBlindIndex    String   @unique
-  emailCiphertext    String
-  fullNameCiphertext String
+  /// Opcionales: el jugador puede ser anónimo (solo fecha de nacimiento).
+  /// Sin correo no hay recuperación de cuenta ni contacto.
+  emailBlindIndex    String?  @unique
+  emailCiphertext    String?
+  fullNameCiphertext String?
   documentType       DocumentType?
   documentBlindIndex String?  @unique
   documentCiphertext String?
   phoneCiphertext    String?
-  birthDateCiphertext String
+  /// Obligatoria para jugadores; ausente en cuentas del equipo (admin, evaluador, investigador).
+  birthDateCiphertext String?
+  /// Solo cuentas con inicio de sesión (equipo). scrypt con sal; nunca la contraseña.
+  passwordHash        String?
+  passwordUpdatedAt   DateTime?
   /// Versión de la llave de datos (rotación de llaves sin re-cifrado masivo inmediato).
   keyVersion         Int      @default(1)
   createdAt          DateTime @default(now())
